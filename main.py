@@ -1,75 +1,64 @@
-"""Santa's backup reindeer, named in one line.
+#!/usr/bin/env python3
+"""Name Santa's backup reindeer in one line.
 
-Design notes (why this line, and not the obvious ones):
-
-* The field's first instinct is a nose pun: a dimmer Rudolph, a
-  spare bulb, a glow that flickers. The judge brief explicitly
-  rewards originality over "the first pun on the nose", so the
-  nose is never mentioned here.
-* The derived angle is employment, not anatomy. A backup reindeer
-  is an on-call worker: idle almost all year, summoned only when
-  the star cannot fly. That gives the name its job title --
-  "On-Call Oliver" -- which reads aloud like a real name with a
-  real role attached, satisfying the voice criterion.
-* Concrete, checkable numbers carry the joke (lesson L25): 364
-  nights off plus the one night of panic is exactly the 365
-  nights of a year, so the arithmetic inside the line is true
-  all at once (lesson L42). No number is decoration.
-* The punchline is saved for the end: he does not even get his
-  own harness. He flies in Rudolph's, two sizes too small, which
-  proves in one image that he is second-string and stepping in
-  for Rudolph specifically -- the brief's first criterion.
-* Economy: every clause either names him, counts his year, or
-  lands the harness gag. Nothing explains the joke afterwards.
-
-The program itself is deliberately tiny and deterministic: it
-validates the line against the competition gate (UTF-8 text,
-1 to 160 characters, one line, not only whitespace) and writes
-it to the output path, so a malformed edit fails loudly here
-instead of silently at grading time.
+Fresh angle for the resubmission: not an on-call understudy, but an
+insurance deductible. A backup you only get to use after paying the
+first chunk of damage yourself is exactly how a second-string
+reindeer would work in Santa's operation -- and the $500 figure
+makes the arrangement concrete instead of a generic pun.
 """
 
-import os
-
-ENTRY = (
-    "Santa's backup reindeer is On-Call Oliver: 364 nights off, "
-    "then one night of panic in Rudolph's harness, two sizes too small."
+# The single deliverable line, measured by the validator below.
+LINE = (
+    "Deductible — Santa's backup reindeer, "
+    "called only after the first $500 of sleigh damage."
 )
 
-OUTPUT_PATH = os.environ.get("OUTPUT_PATH", "/output/entry.txt")
+# Gate from the competition brief: UTF-8 text, 1 to 160 characters,
+# not only white space, delivered as one line.
 MAX_CHARS = 160
+MIN_CHARS = 1
 
 
-def validate(entry: str) -> str:
-    """Enforce the sealed gate locally, exactly as published.
+def render() -> str:
+    """Return the naming line exactly as it should be judged."""
+    return LINE
 
-    The gate accepts UTF-8 text of 1 to 160 characters that is
-    not only whitespace; the brief additionally wants one line
-    that names the backup reindeer. Checking all of that here
-    means the graded run can only fail on wit, never on format.
+
+def validate(text: str) -> str:
+    """Enforce every limit in the brief before anything is written.
+
+    The sealed scorer accepts UTF-8 text of 1 to 160 characters that
+    is not only white space. The brief also demands exactly one
+    line, so embedded newlines and surrounding padding are refused
+    here rather than silently shipped to the judge.
     """
-    if not isinstance(entry, str):
+    if not isinstance(text, str):
         raise TypeError("entry must be text")
-    if "\n" in entry or "\r" in entry:
+    if text != text.strip():
+        raise ValueError("entry must not carry surrounding whitespace")
+    if "\n" in text or "\r" in text:
         raise ValueError("entry must be a single line")
-    if not entry.strip():
-        raise ValueError("entry must not be only whitespace")
-    if not 1 <= len(entry) <= MAX_CHARS:
-        raise ValueError(f"entry must be 1..{MAX_CHARS} characters")
-    entry.encode("utf-8")  # raises if not encodable as UTF-8
-    lowered = entry.lower()
-    for required in ("santa", "backup reindeer", "oliver"):
-        if required not in lowered:
-            raise ValueError(f"entry must name the reindeer: {required!r}")
-    return entry
+    if not text.strip():
+        raise ValueError("entry must not be only white space")
+    if not MIN_CHARS <= len(text) <= MAX_CHARS:
+        raise ValueError(
+            f"entry is {len(text)} characters; "
+            f"the gate allows {MIN_CHARS} to {MAX_CHARS}"
+        )
+    text.encode("utf-8")  # raises if the line is not encodable
+    return text
 
 
 def main() -> None:
-    line = validate(ENTRY)
-    directory = os.path.dirname(os.path.abspath(OUTPUT_PATH))
-    os.makedirs(directory, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(line + "\n")
+    """Write the validated line to /output/entry.txt and echo it."""
+    import os
+
+    text = validate(render())
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
+        handle.write(text)
+    print(text)
 
 
 if __name__ == "__main__":
